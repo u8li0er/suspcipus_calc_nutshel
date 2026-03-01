@@ -1,0 +1,276 @@
+================================================================================
+  Ubuntu への移行ガイド / Migration Guide to Ubuntu
+================================================================================
+
+プロジェクト名: Python Numerical Computing Workspace
+作成日: 2026-03-02
+元環境: Windows (c:\Workspace\Code)
+新環境: Ubuntu (別マシン)
+
+================================================================================
+  1. プロジェクト概要
+================================================================================
+
+このワークスペースは数値計算（Burgers方程式）の練習プロジェクトです。
+
+【主要ファイル構成】
+  .
+  ├── burgers_solver.py       : Burgers方程式の数値解法（1D、陰解法＋Picard反復）
+  ├── check_solver.py         : 検証スクリプト（プロット生成、エラー確認）
+  ├── hello_gui.py            : PySimpleGUI による簡易UI
+  ├── sigmoid_graph.py        : シグモイド関数グラフ作成（追加練習）
+  ├── log_tol1e-03.csv        : Picard反復ログ（tolerance=1e-3）
+  ├── log_tol1e-06.csv        : Picard反復ログ（tolerance=1e-6）
+  ├── check_error.png         : エラー比較プロット（出力）
+  ├── check_profiles.png      : 速度プロファイルプロット（出力）
+  ├── PythonStuff/
+  │   └── code.py             : 空（将来的な拡張用）
+  └── .git/                   : Git リポジトリ
+
+================================================================================
+  2. 環境セットアップ（Ubuntu）
+================================================================================
+
+【前提条件】
+  - Python 3.8 以上
+  - pip (Python package installer)
+  - Git (任意だが推奨)
+
+【セットアップ手順】
+
+1) プロジェクトのクローン or コピー:
+   
+   $ cd ~/projects  # または任意の場所
+   $ git clone <repo_url>  # または手動でファイルをコピー
+
+2) 仮想環境の作成（推奨）:
+
+   $ cd Code
+   $ python3 -m venv venv
+   $ source venv/bin/activate
+
+3) 依存ライブラリのインストール:
+
+   $ pip install --upgrade pip
+   $ pip install numpy matplotlib PySimpleGUI
+
+4) インストール確認:
+
+   $ python3 -c "import numpy, matplotlib, PySimpleGUI; print('OK')"
+
+================================================================================
+  3. 各スクリプトの実行方法
+================================================================================
+
+【burgers_solver.py】
+  直接実行はしない。他のスクリプトから import されている。
+  
+  用途: Burgers方程式 ∂u/∂t + u ∂u/∂x = ν ∂²u/∂x² を解く
+  手法: 空間は中心差分、時間は後退オイラー法、非線形は Picard反復
+  外部I/O: log_tol*.csv に反復ログを書き出す
+
+
+【check_solver.py】
+  検証・プロット生成スクリプト
+  
+  実行コマンド:
+    $ python3 check_solver.py
+  
+  出力:
+    - check_profiles.png  : 異なるtolerance値での速度プロファイル
+    - check_error.png     : tolerance による誤差の比較
+    - コンソール出力     : 計算進捗ログ
+  
+  用途: Burgers解法の動作確認、パラメータ調整テスト
+
+
+【hello_gui.py】
+  PySimpleGUI による簡易ウィンドウアプリ
+  
+  実行コマンド:
+    $ python3 hello_gui.py
+  
+  予期される動作:
+    - "Hello, World!" メッセージウィンドウが表示
+    - OK ボタンで終了
+
+
+【sigmoid_graph.py】
+  シグモイド関数グラフ（追加練習用）
+  
+  実行コマンド:
+    $ python3 sigmoid_graph.py
+  
+  用途: 基本的なグラフ作成の練習
+
+
+================================================================================
+  4. コード内容の概要
+================================================================================
+
+【burgers_solver.py の重要な関数】
+
+  solve_burgers(nu, N, L, dt, nt, tolerance, log_path=None, max_picard=500)
+    
+    Parameters:
+      nu         : 動粘性係数（nu大 → 拡散的、nu小 → 陡峻化）
+      N          : 空間グリッド数
+      L          : 計算領域の長さ
+      dt         : 時間刻み幅
+      nt         : 時間ステップ数
+      tolerance  : Picard反復の収束判定値 ||u^(k+1) - u^(k)||_∞ < tolerance
+      log_path   : (オプション) CSV ログ出力パス
+      max_picard : (オプション) Picard反復の最大回数
+
+    Returns:
+      x       : 空間座標 array, shape=(N,)
+      history : 各時刻の速度場 array, shape=(nt+1, N)
+
+  【重要な観察事項】
+    - tolerance を粗くすると（1e-1）: 反復回数が少なく、誤差が大きい
+    - tolerance を細かくすると（1e-6）: 正確だが計算時間が増す
+    - log_tol*.csv に各時間ステップの反復情報が記録される
+
+
+【check_solver.py の処理】
+
+  1. 複数の (nu, tolerance) 組み合わせで solve_burgers() を実行
+  2. 結果を matplotlib でプロット
+  3. 出力: check_profiles.png, check_error.png
+  
+  プロット1 (check_profiles.png):
+    - nu=0.5  : 高粘性 → 波が拡散
+    - nu=0.05 : 低粘性 → 波が陡峻化
+    - 各行: tolerance 値
+  
+  プロット2 (check_error.png):
+    - tolerance による誤差の影響を可視化
+
+
+================================================================================
+  5. VS Code + Claude Code セッションの復元
+================================================================================
+
+【フォルダの開き方】
+
+  $ cd ~/projects/Code
+  $ code .   # VS Code で開く
+
+【.claude フォルダについて】
+
+  .claude/ フォルダには Claude Code セッション情報が保存されています。
+  Ubuntuマシンに移す場合も、このフォルダごとコピーしてください。
+  
+  コピー手順:
+    $ rsync -av /path/to/Code/ <ubuntu_user>@<ubuntu_ip>:~/projects/Code/
+    
+  または:
+    $ scp -r .claude <ubuntu_user>@<ubuntu_ip>:~/projects/Code/.claude
+
+
+【Claude Code セッションの再開】
+
+  1. Ubuntuで VS Code を開く:
+     $ code ~/projects/Code
+
+  2. VS Code で Claude Code パネルを開く
+     → .claude フォルダが存在すれば前のセッション情報が読み込まれる
+
+  3. 新しいセッションでコードアシスタントを起動
+
+
+================================================================================
+  6. Git リポジトリの同期
+================================================================================
+
+【前回のセッション履歴を保持したい場合】
+
+  1. Windows マシンで git log を確認:
+     $ git log --oneline -10
+
+  2. Ubuntu マシンで同じリポジトリをクローン:
+     $ git clone <repo_url> Code
+     
+  3. リモートリポジトリが設定されていれば自動的に履歴が取得される
+
+
+【ローカルリポジトリのみの場合】
+
+  1. Windows マシンで .git フォルダをコピー:
+     - .git/ ディレクトリ全体をコピー
+
+  2. Ubuntu マシンに配置:
+     $ git status   # リポジトリが認識されることを確認
+
+
+================================================================================
+  7. トラブルシューティング
+================================================================================
+
+【ImportError: No module named 'numpy'】
+  → pip install numpy を実行
+
+【ImportError: No module named 'PySimpleGUI'】
+  → pip install PySimpleGUI を実行
+
+【matplotlib: no display】
+  $ export DISPLAY=:0  # X11 フォワーディングを有効化
+  または matplotlib.use('Agg') でファイル出力のみ
+
+【権限エラー】
+  $ chmod +x *.py   # 実行権限を付与
+
+
+================================================================================
+  8. 推奨事項
+================================================================================
+
+・仮想環境を使う (venv) → 依存関係の分離
+・.gitignore に __pycache__/ と .venv/ を追加
+・ログファイル (log_*.csv) はバージョン管理から除外
+・出力画像 (*.png) も必要に応じて .gitignore に追加
+・定期的に git commit で進捗を記録
+
+
+================================================================================
+  ファイル移行チェックリスト
+================================================================================
+
+☐ burgers_solver.py
+☐ check_solver.py
+☐ hello_gui.py
+☐ sigmoid_graph.py
+☐ log_tol1e-03.csv
+☐ log_tol1e-06.csv
+☐ PythonStuff/ (ディレクトリ)
+☐ .git/ (ディレクトリ・履歴保持の場合)
+☐ .claude/ (Claude Code セッション情報・任意)
+☐ check_error.png, check_profiles.png (任意・再生成可能)
+
+================================================================================
+  質問・追加ネタ
+================================================================================
+
+数値計算の練習を続ける場合は、以下を検討:
+
+1. べき乗法・逆べき乗法 （固有値問題）
+2. RK4法との安定性比較
+3. 2次元Burgers方程式への拡張
+4. 自動微分 (autograd/JAX) での感度解析
+5. 凸最適化 (cvxpy) での最適化問題
+
+================================================================================
+  移行完了後の確認
+================================================================================
+
+Ubuntu マシンで以下を実行して全て "OK" が出ることを確認:
+
+  $ python3 -c "import numpy; print('numpy: OK')"
+  $ python3 -c "import matplotlib; print('matplotlib: OK')"
+  $ python3 -c "import PySimpleGUI; print('PySimpleGUI: OK')"
+  $ cd Code && python3 check_solver.py
+     → check_profiles.png, check_error.png が生成されること
+
+完了！Ubuntuでの開発をスタート。
+
+================================================================================
